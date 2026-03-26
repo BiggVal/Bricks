@@ -1,0 +1,790 @@
+# Let's create the HTML file for the mobile 3D game interface
+html_content = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BlockCraft 3D - Mobile Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Game Area */
+        #game-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0f0f1a 100%);
+            z-index: 0;
+        }
+
+        /* Grid pattern for game area */
+        #game-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+        }
+
+        /* Top Information Bar */
+        #top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 100;
+            transition: opacity 0.3s ease;
+        }
+
+        #settings-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #settings-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        #settings-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        #game-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #selected-block {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .block-preview {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, #4a9eff, #0066cc);
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(74, 158, 255, 0.4);
+        }
+
+        #block-name {
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Crosshair */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.8;
+        }
+
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: white;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        #crosshair::before {
+            width: 2px;
+            height: 20px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #crosshair::after {
+            width: 20px;
+            height: 2px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #crosshair-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 8px rgba(255,255,255,0.8);
+        }
+
+        /* Joystick */
+        #joystick-container {
+            position: absolute;
+            bottom: 120px;
+            left: 40px;
+            width: 120px;
+            height: 120px;
+            z-index: 100;
+        }
+
+        #joystick-base {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        #joystick-knob {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        #joystick-knob:active {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* Action Buttons */
+        #action-buttons {
+            position: absolute;
+            bottom: 100px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .action-btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .action-btn:active::before {
+            opacity: 1;
+        }
+
+        .action-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+            z-index: 1;
+        }
+
+        #destroy-btn {
+            background: rgba(255, 80, 80, 0.15);
+            border-color: rgba(255, 100, 100, 0.3);
+        }
+
+        #destroy-btn:active {
+            background: rgba(255, 80, 80, 0.25);
+        }
+
+        #place-btn {
+            background: rgba(80, 200, 120, 0.15);
+            border-color: rgba(100, 220, 140, 0.3);
+        }
+
+        #place-btn:active {
+            background: rgba(80, 200, 120, 0.25);
+        }
+
+        #jump-btn {
+            background: rgba(100, 150, 255, 0.15);
+            border-color: rgba(120, 170, 255, 0.3);
+        }
+
+        #jump-btn:active {
+            background: rgba(100, 150, 255, 0.25);
+        }
+
+        /* Quick Select Bar */
+        #quick-select {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 100;
+        }
+
+        .quick-slot {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .quick-slot.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            transform: translateY(-5px);
+        }
+
+        .quick-slot:active {
+            transform: scale(0.95);
+        }
+
+        .block-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+        }
+
+        .block-grass { background: linear-gradient(135deg, #5d9e43, #3d7a2a); }
+        .block-dirt { background: linear-gradient(135deg, #8b6f47, #6b5230); }
+        .block-stone { background: linear-gradient(135deg, #7a7a7a, #555555); }
+        .block-wood { background: linear-gradient(135deg, #a0826d, #7a5e4a); }
+        .block-brick { background: linear-gradient(135deg, #b56565, #8b4545); }
+        .block-glass { background: linear-gradient(135deg, rgba(200,230,255,0.6), rgba(150,200,230,0.4)); border: 1px solid rgba(255,255,255,0.3); }
+
+        /* Settings Menu */
+        #settings-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #settings-menu.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        #settings-panel {
+            background: rgba(30, 30, 40, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 30px;
+            width: 85%;
+            max-width: 350px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        #settings-menu.open #settings-panel {
+            transform: scale(1);
+        }
+
+        #settings-title {
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .setting-item {
+            margin-bottom: 25px;
+        }
+
+        .setting-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* Slider */
+        .slider-container {
+            position: relative;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            transition: transform 0.15s ease;
+        }
+
+        .slider::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Toggle Switch */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle {
+            position: relative;
+            width: 56px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .toggle.active {
+            background: #4a9eff;
+        }
+
+        .toggle-knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .toggle.active .toggle-knob {
+            transform: translateX(26px);
+        }
+
+        #continue-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #4a9eff, #0066cc);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(74, 158, 255, 0.3);
+        }
+
+        #continue-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(74, 158, 255, 0.3);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        #crosshair {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .quick-slot.active {
+            animation: float 2s ease-in-out infinite;
+        }
+
+        /* Responsive adjustments */
+        @media (max-height: 700px) {
+            #joystick-container {
+                bottom: 100px;
+                left: 20px;
+                width: 100px;
+                height: 100px;
+            }
+            
+            #joystick-knob {
+                width: 42px;
+                height: 42px;
+            }
+            
+            #action-buttons {
+                bottom: 80px;
+                right: 20px;
+            }
+            
+            .action-btn {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .action-btn svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Game Area -->
+    <div id="game-area"></div>
+
+    <!-- Crosshair -->
+    <div id="crosshair">
+        <div id="crosshair-dot"></div>
+    </div>
+
+    <!-- Top Information Bar -->
+    <div id="top-bar">
+        <div id="settings-btn" onclick="openSettings()">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.5.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.63c-.04.34-.07.67-.07 1 0 .33.03.66.07.97l-2.11 1.63c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.63z"/>
+            </svg>
+        </div>
+        
+        <div id="game-title">BLOCKCRAFT 3D</div>
+        
+        <div id="selected-block">
+            <div class="block-preview"></div>
+            <span id="block-name">Diamond Block</span>
+        </div>
+    </div>
+
+    <!-- Joystick -->
+    <div id="joystick-container">
+        <div id="joystick-base"></div>
+        <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div id="action-buttons">
+        <div class="action-btn" id="destroy-btn" title="Destroy">
+            <svg viewBox="0 0 24 24">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+        </div>
+        <div class="action-btn" id="place-btn" title="Place">
+            <svg viewBox="0 0 24 24">
+                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+            </svg>
+        </div>
+        <div class="action-btn" id="jump-btn" title="Jump">
+            <svg viewBox="0 0 24 24">
+                <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Quick Select Bar -->
+    <div id="quick-select">
+        <div class="quick-slot active" onclick="selectBlock(this, 'Grass Block')">
+            <div class="block-icon block-grass"></div>
+        </div>
+        <div class="quick-slot" onclick="selectBlock(this, 'Dirt Block')">
+            <div class="block-icon block-dirt"></div>
+        </div>
+        <div class="quick-slot" onclick="selectBlock(this, 'Stone Block')">
+            <div class="block-icon block-stone"></div>
+        </div>
+        <div class="quick-slot" onclick="selectBlock(this, 'Wood Block')">
+            <div class="block-icon block-wood"></div>
+        </div>
+        <div class="quick-slot" onclick="selectBlock(this, 'Brick Block')">
+            <div class="block-icon block-brick"></div>
+        </div>
+        <div class="quick-slot" onclick="selectBlock(this, 'Glass Block')">
+            <div class="block-icon block-glass"></div>
+        </div>
+    </div>
+
+    <!-- Settings Menu -->
+    <div id="settings-menu">
+        <div id="settings-panel">
+            <h2 id="settings-title">Settings</h2>
+            
+            <div class="setting-item">
+                <label class="setting-label">UI Transparency</label>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="80" class="slider" id="transparency-slider" oninput="updateTransparency(this.value)">
+                </div>
+            </div>
+            
+            <div class="setting-item">
+                <div class="toggle-container">
+                    <label class="setting-label">Lighting Effects</label>
+                    <div class="toggle active" id="lighting-toggle" onclick="toggleLighting()">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="continue-btn" onclick="closeSettings()">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // Settings Menu Functions
+        function openSettings() {
+            document.getElementById('settings-menu').classList.add('open');
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-menu').classList.remove('open');
+        }
+
+        function updateTransparency(value) {
+            const opacity = value / 100;
+            const elements = ['top-bar', 'joystick-base', 'action-buttons', 'quick-select'];
+            elements.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.opacity = 0.3 + (opacity * 0.7);
+                }
+            });
+        }
+
+        function toggleLighting() {
+            const toggle = document.getElementById('lighting-toggle');
+            toggle.classList.toggle('active');
+            
+            // Simulate lighting effect
+            const gameArea = document.getElementById('game-area');
+            if (toggle.classList.contains('active')) {
+                gameArea.style.filter = 'brightness(1)';
+            } else {
+                gameArea.style.filter = 'brightness(0.7)';
+            }
+        }
+
+        // Block Selection
+        function selectBlock(element, blockName) {
+            document.querySelectorAll('.quick-slot').forEach(slot => {
+                slot.classList.remove('active');
+            });
+            element.classList.add('active');
+            document.getElementById('block-name').textContent = blockName;
+            
+            // Update preview color based on selection
+            const preview = document.querySelector('.block-preview');
+            const icon = element.querySelector('.block-icon');
+            const computedStyle = window.getComputedStyle(icon);
+            preview.style.background = computedStyle.background;
+        }
+
+        // Joystick Functionality
+        const joystickContainer = document.getElementById('joystick-container');
+        const joystickKnob = document.getElementById('joystick-knob');
+        let joystickActive = false;
+        let joystickCenter = { x: 0, y: 0 };
+        const maxDistance = 35;
+
+        joystickContainer.addEventListener('touchstart', handleJoystickStart, { passive: false });
+        joystickContainer.addEventListener('touchmove', handleJoystickMove, { passive: false });
+        joystickContainer.addEventListener('touchend', handleJoystickEnd, { passive: false });
+        joystickContainer.addEventListener('touchcancel', handleJoystickEnd, { passive: false });
+
+        function handleJoystickStart(e) {
+            e.preventDefault();
+            joystickActive = true;
+            const touch = e.touches[0];
+            const rect = joystickContainer.getBoundingClientRect();
+            joystickCenter = {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2
+            };
+            updateJoystickPosition(touch.clientX, touch.clientY);
+        }
+
+        function handleJoystickMove(e) {
+            e.preventDefault();
+            if (!joystickActive) return;
+            const touch = e.touches[0];
+            updateJoystickPosition(touch.clientX, touch.clientY);
+        }
+
+        function handleJoystickEnd(e) {
+            e.preventDefault();
+            joystickActive = false;
+            joystickKnob.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function updateJoystickPosition(clientX, clientY) {
+            let deltaX = clientX - joystickCenter.x;
+            let deltaY = clientY - joystickCenter.y;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            if (distance > maxDistance) {
+                const ratio = maxDistance / distance;
+                deltaX *= ratio;
+                deltaY *= ratio;
+            }
+            
+            joystickKnob.style.transform = `translate(calc(-50% + ${deltaX}px), calc(-50% + ${deltaY}px))`;
+        }
+
+        // Action Button Feedback
+        document.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('touchstart', function() {
+                this.style.transform = 'scale(0.92)';
+            });
+            btn.addEventListener('touchend', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+
+        // Prevent default touch behaviors
+        document.addEventListener('touchmove', function(e) {
+            if (e.target.closest('#joystick-container')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Close settings on backdrop click
+        document.getElementById('settings-menu').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeSettings();
+            }
+        });
+    </script>
+</body>
+</html>'''
+
+# Save the HTML file
+with open('/mnt/kimi/output/mobile_3d_game_interface.html', 'w') as f:
+    f.write(html_content)
+
+print("HTML file created successfully!")
+print("File location: /mnt/kimi/output/mobile_3d_game_interface.html")
